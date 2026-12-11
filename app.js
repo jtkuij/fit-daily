@@ -1,6 +1,6 @@
-﻿"use strict";
+"use strict";
 const STORAGE_KEY="fit-daily-state-v1";
-const defaults={profile:{sex:"male",age:null,height:null,startWeight:null,targetWeight:null,availableMinutes:40,calorieTarget:null,healthConfirmed:false},records:[]};
+const defaults={profile:{sex:"male",age:null,height:null,startWeight:null,targetWeight:null,availableMinutes:40,calorieTarget:null,proteinFactor:1.5,carbFactor:3,healthConfirmed:false},records:[]};
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
 const num=v=>v===""?null:Number(v);
 const safe=t=>String(t||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
@@ -18,7 +18,7 @@ function loadState(){
 let state=loadState();
 let coachTarget={walk:0,pushups:0};
 function autosize(el){if(!el.value||!el.scrollHeight){el.style.height="";return}el.style.height="auto";el.style.height=el.scrollHeight+"px"}
-function autosizeAll(){$$(".meal-entry textarea,#notes").forEach(autosize)}
+function autosizeAll(){$$(".meal-sheet textarea,#notes").forEach(autosize)}
 function saveState(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}
 function sorted(dir="desc"){return [...state.records].sort((a,b)=>dir==="desc"?b.date.localeCompare(a.date):a.date.localeCompare(b.date))}
 function flash(el,text){el.textContent=text;setTimeout(()=>{if(el.textContent===text)el.textContent=""},2200)}
@@ -28,16 +28,41 @@ function mealCalories(r){
   return Number(r.totalCalories)||0;
 }
 
+function syncChoices(){
+  $$("[data-choice]").forEach(b=>b.setAttribute("aria-pressed",String($("#"+b.dataset.choice).value===b.dataset.value)));
+}
+$$("[data-choice]").forEach(b=>b.addEventListener("click",()=>{$("#"+b.dataset.choice).value=b.dataset.value;syncChoices()}));
+$$("[data-pick]").forEach(b=>b.addEventListener("click",()=>{
+  $$("[data-pick]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+  $$("[data-sheet]").forEach(x=>x.hidden=x.dataset.sheet!==b.dataset.pick);
+  requestAnimationFrame(autosizeAll);
+}));
 function fillProfile(){
   const p=state.profile;
-  ["sex","age","height","startWeight","targetWeight","availableMinutes"].forEach(id=>$("#"+id).value=p[id]??"");
+  ["sex","age","height","startWeight","targetWeight","availableMinutes","proteinFactor","carbFactor"].forEach(id=>$("#"+id).value=p[id]??"");
   $("#profileCalorieTarget").value=p.calorieTarget??"";
-  $("#healthConfirmed").checked=Boolean(p.healthConfirmed);
+  $("#healthConfirmed").checked=Boolean(p.healthConfirmed);syncChoices();
 }
+const nutrientNames={Protein:"蛋白质",Carbs:"碳水",Fat:"脂肪"};
+const meals=["breakfast","lunch","dinner","snacks"];
+const macroIds=meals.flatMap(m=>Object.keys(nutrientNames).map(k=>m+k));
+function storedExercises(r){return Array.isArray(r?.exercises)?r.exercises.filter(x=>x&&typeof x.name==='string'&&x.name.trim()):[]}
+function exerciseRow(x={}){
+ const row=document.createElement('fieldset');row.className='exercise-row';
+ row.innerHTML=`<legend>运动项目</legend><label>名称<input class="exercise-name" maxlength="40" placeholder="例如：骑行" required></label><div class="choice-row" role="group" aria-label="计量单位"><button type="button" data-unit="分钟">分钟</button><button type="button" data-unit="次">次数</button></div><div class="grid pair"><label>目标（选填）<input type="number" class="goal" min="0" step="any" placeholder="不设目标"></label><label>已完成<input type="number" class="amount" min="0" step="any" placeholder="0"></label></div><p class="training-status" aria-live="polite"></p><button type="button" class="exercise-remove">移除此项</button>`;
+ const field=s=>row.querySelector(s);field('.exercise-name').value=x.name||'';field('.goal').value=x.goal??'';field('.amount').value=x.amount??'';
+ function update(){const goal=Number(field('.goal').value),amount=Number(field('.amount').value);field('.training-status').textContent=goal>0?(amount>=goal?'目标已完成':`还差 ${Number((goal-amount).toFixed(2))} ${row.dataset.unit}`):''}
+ function unit(u){row.dataset.unit=u==='次'?'次':'分钟';row.querySelectorAll('[data-unit]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.unit===row.dataset.unit)));update()}
+ unit(x.unit);row.oninput=update;row.onclick=e=>{if(e.target.matches('[data-unit]'))unit(e.target.dataset.unit);if(e.target.matches('.exercise-remove'))row.remove()};$('#exerciseRows').append(row);return row;
+}
+function exerciseShortcuts(){const box=$('#exerciseShortcuts');box.replaceChildren();const seen=new Set();for(const x of sorted().flatMap(storedExercises)){const key=x.name+' / '+x.unit;if(seen.has(key))continue;seen.add(key);const b=document.createElement('button');b.type='button';b.textContent=x.name;b.title=key;b.onclick=()=>exerciseRow({...x,amount:null}).querySelector('.amount').focus();box.append(b);if(seen.size>=6)break}}
+$('#addExercise').onclick=()=>exerciseRow().querySelector('.exercise-name').focus();
+$('#checkForm').addEventListener('invalid',e=>{const sec=e.target.closest('[data-sec]');if(sec?.hidden)showTab(Number(sec.dataset.sec));},true);
 function fillRecord(date){
   const r=state.records.find(x=>x.date===date);
+  $("#exerciseRows").replaceChildren();storedExercises(r).forEach(exerciseRow);
   const fields=["weight","sleep","steps","water","breakfast","breakfastCal","lunch","lunchCal","dinner","dinnerCal","snacks","snacksCal","walkMinutes","pushups","notes"];
-  fields.forEach(id=>$("#"+id).value=r?.[id]??"");
+  fields.concat(macroIds).forEach(id=>$("#"+id).value=r?.[id]??"");
   const radio=document.querySelector('input[name="condition"][value="'+(r?.condition||"good")+'"]');
   if(radio)radio.checked=true;
   $$(".ai-result").forEach(el=>{el.textContent="";el.classList.remove("error")});
@@ -57,6 +82,8 @@ function collectRecord(){
     condition:document.querySelector('input[name="condition"]:checked')?.value||"good",
     notes:$("#notes").value.trim(),updatedAt:new Date().toISOString()
   };
+  macroIds.forEach(id=>r[id]=num($("#"+id).value));
+  r.exercises=$$(".exercise-row").map(row=>({name:row.querySelector('.exercise-name').value.trim(),unit:row.dataset.unit,goal:num(row.querySelector('.goal').value),amount:num(row.querySelector('.amount').value)})).filter(x=>x.name);
   r.totalCalories=mealCalories(r);
   return r;
 }
@@ -93,16 +120,55 @@ function renderSummary(){
     $("#progressBar").style.width="0";
   }
 }
+function updateMealPreviews(){
+  let count=0;
+  for(const m of meals){
+    const desc=$("#"+m).value.trim(), kcal=$("#"+m+"Cal").value;
+    const filled=!!(desc||kcal||Object.keys(nutrientNames).some(k=>$("#"+m+k).value!==""));
+    if(filled)count++;
+    document.querySelector(`[data-pick="${m}"]`).classList.toggle("logged",filled);
+    $("#"+m+"Preview").textContent=[desc,kcal!==""?kcal+" kcal":""].filter(Boolean).join(" · ")||(filled?"已填营养数据":"尚未记录");
+  }
+  $("#mealCount").textContent=`已记 ${count} 餐`;
+}
+function renderMacros(){
+  updateMealPreviews();
+  const weight=$("#weight"), kg=weight.valueAsNumber;
+  const protein=Number(state.profile.proteinFactor), carbs=Number(state.profile.carbFactor);
+  const valid=Number.isFinite(kg)&&weight.validity.valid;
+  const factorsOk=[protein,carbs].every(n=>Number.isFinite(n)&&n>0);
+  const grams=n=>Math.round(n*10)/10;
+  $("#macroTargets").textContent=!valid?"录入有效体重后显示蛋白质与碳水目标；脂肪固定 50 克。":!factorsOk?"请在「设置」设置有效的蛋白质和碳水系数。":`蛋白质 ${grams(kg*protein)} 克 · 碳水 ${grams(kg*carbs)} 克 · 脂肪 50 克`;
+  $("#macroRule").textContent=factorsOk?`每公斤体重按蛋白质 ${protein} 克、碳水 ${carbs} 克计算。系数可在「设置」调整，独立于每日热量目标。`:"";
+  const targets={Protein:valid&&factorsOk?kg*protein:null,Carbs:valid&&factorsOk?kg*carbs:null,Fat:50};
+  const pending=new Set();
+  const lines=Object.entries(nutrientNames).map(([key,label])=>{
+    let sum=0;
+    for(const m of meals){
+      const field=$("#"+m+key);
+      if(field.value!==""&&field.validity.valid)sum+=field.valueAsNumber;
+      else if($("#"+m).value.trim()||$("#"+m+"Cal").value||Object.keys(nutrientNames).some(k=>$("#"+m+k).value))pending.add(MEAL_NAMES[m]);
+    }
+    const delta=targets[key]===null?null:grams(targets[key]-sum);
+    const line=document.createElement("p");
+    const title=document.createElement("span"),amount=document.createElement("strong"),used=document.createElement("span");
+    title.textContent=label;amount.textContent=delta===null?"待填体重":delta<0?`超 ${-delta} g`:`余 ${delta} g`;used.textContent=`已计 ${grams(sum)} g`;
+    line.append(title,amount,used);
+    return line;
+  });
+  $("#macroBalance").replaceChildren(...lines);
+  $("#macroPending").textContent=pending.size?`暂按已填克数计算。${[...pending].join("、")}营养数据不全，请估算或补填。`:"";
+}
 function updateCalories(){
+  renderMacros();
   const total=$$(".meal-cal").reduce((sum,input)=>sum+(Number(input.value)||0),0);
   const target=Number(state.profile.calorieTarget)||2100;
   const remaining=Math.max(0,target-total);
   const percent=Math.min(100,Math.round(total/target*100));
   $("#totalCalories").textContent=total;
   $("#calorieTarget").textContent=target;
-  $("#calorieRemaining").textContent=remaining;
-  $("#caloriePercent").textContent=percent+"%";
-  $("#calorieBar").style.width=percent+"%";
+  $("#energyMeter").value=percent;
+  $("#heroEnergy").textContent=remaining.toLocaleString("zh-CN");
 }
 function renderCoach(){
   const all=sorted();
@@ -135,17 +201,15 @@ function renderCoach(){
 
 function renderHistory(){
   const all=sorted(),list=$("#historyList");
-  if(!all.length){list.innerHTML='<div class="empty">还没有记录，从今天开始就好。</div>';return}
-  const feelings={good:"状态不错",tired:"有点累",pain:"身体疼痛"};
+  if(!all.length){list.innerHTML='<div class="empty"><h3>第一餐，会出现在这里。</h3><p>在餐盘保存一天的记录，就能按日期回看和补记。</p></div>';return}
   list.innerHTML=all.map(r=>{
-    const meals=[[r.breakfast,"早餐",r.breakfastCal],[r.lunch,"午餐",r.lunchCal],[r.dinner,"晚餐",r.dinnerCal],[r.snacks,"加餐",r.snacksCal]]
-      .filter(x=>x[0]).map(x=>x[1]+"："+safe(x[0])+(x[2]!=null?" <i>"+Number(x[2])+" kcal</i>":"")).join("<br>");
-    return '<article class="history-item c-'+({good:1,tired:1,pain:1}[r.condition]?r.condition:"good")+'"><div class="history-top"><span>'+dateText(r.date)+'</span><strong>'+(r.weight?Number(r.weight).toFixed(1)+" kg":"未记体重")+'</strong></div><div class="chips"><span>走路 '+(r.walkMinutes||0)+' 分钟</span><span>俯卧撑 '+(r.pushups||0)+' 个</span><span>摄入 '+mealCalories(r)+' kcal</span><span>'+(feelings[r.condition]||"状态未记")+'</span></div>'+(meals?'<p class="meals">'+meals+"</p>":"")+(r.notes?'<p class="meals">备注：'+safe(r.notes)+"</p>":"")+'<div class="history-actions"><button class="text-btn edit" data-date="'+safe(r.date)+'">编辑</button><button class="text-btn delete" data-date="'+safe(r.date)+'">删除</button></div></article>';
-  }).join("");
+    const rows=meals.filter(m=>r[m]||['Cal',...Object.keys(nutrientNames)].some(k=>r[m+k]!=null&&r[m+k]!==''));
+    return `<article class="history-item"><div class="history-top"><h3>${dateText(r.date)}</h3><span>${rows.length} 餐</span></div>${rows.map(m=>`<div class="archive-line"><b>${MEAL_NAMES[m]}</b><span>${safe(r[m])||'仅记录数值'}</span><small>${r[m+'Cal']!=null?Number(r[m+'Cal'])+' kcal':'—'}</small></div>`).join('')||'<p>当天没有录入餐食。</p>'}${storedExercises(r).map(x=>`<div class="archive-line"><b>运动</b><span>${safe(x.name)}</span><small>${Number(x.amount)||0} ${x.unit==='次'?'次':'分钟'}</small></div>`).join('')}${r.notes?`<p>${safe(r.notes)}</p>`:''}<div class="history-actions"><button class="edit" data-date="${safe(r.date)}">查看 / 编辑</button><button class="delete" data-date="${safe(r.date)}">删除</button></div></article>`;
+  }).join('');
 }
 function weekData(){
   const start=new Date(today()+"T12:00:00");start.setDate(start.getDate()-6);
-  const records=sorted("asc").filter(r=>new Date(r.date+"T12:00:00")>=start);
+  const records=sorted("asc").filter(r=>new Date(r.date+"T12:00:00")>=start&&r.date<=today());
   const weights=records.filter(r=>r.weight);
   const steps=records.filter(r=>r.steps);
   const sleeps=records.filter(r=>r.sleep);
@@ -169,31 +233,23 @@ function renderChart(weights){
   const left=35,right=320,top=20,bottom=130;
   const points=weights.map((r,i)=>({x:left+i*(right-left)/(weights.length-1),y:top+(max-r.weight)*(bottom-top)/(max-min),r}));
   let html='<g stroke="#f0f0f0"><path d="M35 20H320M35 75H320M35 130H320"/></g>';
-  html+='<polyline points="'+points.map(p=>p.x+","+p.y).join(" ")+'" fill="none" stroke="#ff2442" stroke-width="4"/>';
-  html+='<g fill="#ff2442">'+points.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="4"/>').join("")+"</g>";
+  html+='<polyline points="'+points.map(p=>p.x+","+p.y).join(" ")+'" fill="none" stroke="#355346" stroke-width="4"/>';
+  html+='<g fill="#355346">'+points.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="4"/>').join("")+"</g>";
   html+='<g fill="#999999" font-size="9"><text x="3" y="24">'+max.toFixed(1)+'</text><text x="3" y="79">'+((max+min)/2).toFixed(1)+'</text><text x="3" y="134">'+min.toFixed(1)+'</text>';
   html+=points.map((p,i)=>(i===0||i===points.length-1||i===Math.floor(points.length/2))?'<text x="'+(p.x-9)+'" y="153">'+dateText(p.r.date,{month:"numeric",day:"numeric"})+"</text>":"").join("")+"</g>";
   svg.innerHTML=html;
 }
-function reportText(d){
-  if(!d.records.length)return"最近7天还没有打卡记录。";
-  const trend=d.change==null?"体重数据不足":d.change<0?"体重下降 "+Math.abs(d.change).toFixed(1)+" kg":d.change>0?"体重上升 "+d.change.toFixed(1)+" kg":"体重保持不变";
-  const nl=String.fromCharCode(10);
-  return"LSC 减肥周报（最近7天）"+nl+"打卡："+d.records.length+"/7天"+nl+"体重："+trend+nl+"步行："+d.walk+"分钟"+nl+"俯卧撑："+d.pushups+"个"+nl+"日均热量："+(d.avgCalories??"记录不足")+" kcal"+nl+"日均步数："+(d.avgSteps??"记录不足")+nl+"平均睡眠："+(d.avgSleep?d.avgSleep.toFixed(1)+"小时":"记录不足");
+function weekMacros(d){
+  return Object.entries(nutrientNames).map(([k,label])=>{
+    const values=d.records.flatMap(r=>meals.map(m=>r[m+k])).filter(v=>v!=null&&v!==''&&Number.isFinite(Number(v)));
+    return [label,values.length?Math.round(values.reduce((sum,v)=>sum+Number(v),0)*10)/10+' g':'暂无'];
+  });
 }
+function reportText(d){return ['LSC · 最近七日','有记录的天数：'+d.records.length+'/7','已填营养合计',...weekMacros(d).map(([k,v])=>k+'：'+v)].join('\n')}
 function renderReport(){
-  const d=weekData(),box=$("#reportContent");
-  if(!d.records.length){box.innerHTML='<div class="empty">完成第一次打卡后，这里会生成周报。</div>';renderChart([]);return}
-  const trend=d.change==null?"待积累":(d.change>0?"+":"")+d.change.toFixed(1)+"kg";
-  const weight=d.weights.at(-1)?.weight||state.profile.startWeight;
-  const bmi=weight&&state.profile.height?weight/Math.pow(state.profile.height/100,2):null;
-  const calorieTarget=Number(state.profile.calorieTarget);
-  let suggestion=d.walk>=150?"本周步行量已达到150分钟基础目标。":"下周优先保证每天20～30分钟走路，不需要突然增加强度。";
-  if(d.avgCalories&&calorieTarget){
-    suggestion+=" 日均摄入"+d.avgCalories+" kcal，"+(d.avgCalories<=calorieTarget?"在你设定的目标范围内。":"高于设定目标，先检查饮料、零食和烹调油的记录是否完整。");
-  }
-  box.innerHTML='<div class="report-stats"><div class="report-stat"><strong>'+d.records.length+'/7</strong><span>打卡天数</span></div><div class="report-stat"><strong>'+trend+'</strong><span>体重变化</span></div><div class="report-stat"><strong>'+d.walk+'</strong><span>步行分钟</span></div><div class="report-stat"><strong>'+(d.avgCalories??"--")+'</strong><span>日均 kcal</span></div></div><section class="report-block"><h3>本周概况</h3><p>俯卧撑累计'+d.pushups+'个；'+(d.avgSteps?"日均"+d.avgSteps.toLocaleString()+"步；":"")+(d.avgSleep?"平均睡眠"+d.avgSleep.toFixed(1)+"小时；":"")+(bmi?"当前估算BMI为"+bmi.toFixed(1)+"。":"")+'</p></section><section class="report-block warn"><h3>下周建议</h3><p>'+suggestion+"</p></section>";
-  renderChart(d.weights);
+ const d=weekData();
+ $("#reportContent").innerHTML=`<div class="receipt-title"><h3>这一周，吃了多少？</h3><span>已记录 ${d.records.length} / 7 天</span></div><div class="report-stats">${weekMacros(d).map(([label,v])=>`<div><small>${label}</small><strong>${v}</strong></div>`).join('')}</div><p>只合计已填写的克数，不把缺失记录算作零。</p>`;
+ renderChart(d.weights);
 }
 function renderRemaining(){
   const el=$("#coachRemain");if(!el)return;
@@ -207,7 +263,7 @@ function renderRemaining(){
   el.classList.toggle("done",!left.length);
   el.textContent=!coachTarget.walk?"":left.length?"今天还需要：" + left.join(" · "):"今天的运动目标已完成 ✓";
 }
-function refresh(){renderSummary();updateCalories();renderCoach();renderHistory();renderReport()}
+function refresh(){exerciseShortcuts();renderSummary();updateCalories();renderCoach();renderHistory();renderReport()}
 
 $("#checkForm").addEventListener("submit",e=>{
   e.preventDefault();
@@ -216,9 +272,15 @@ $("#checkForm").addEventListener("submit",e=>{
   if(index>=0)state.records[index]=record;else state.records.push(record);
   saveState();refresh();flash($("#message"),"记录与热量已保存");
 });
+$$(".meal-macro").forEach(el=>el.addEventListener("input",renderMacros));
+meals.forEach(m=>$("#"+m).addEventListener("input",()=>{
+  for(const k of Object.keys(nutrientNames))$("#"+m+k).value="";
+  $("#"+m+"Ai").textContent="";renderMacros();
+}));
+$("#weight").addEventListener("input",renderMacros);
 $("#recordDate").addEventListener("change",e=>fillRecord(e.target.value));
 $$(".meal-cal").forEach(input=>input.addEventListener("input",updateCalories));
-$$(".meal-entry textarea,#notes").forEach(el=>el.addEventListener("input",()=>autosize(el)));
+$$(".meal-sheet textarea,#notes").forEach(el=>el.addEventListener("input",()=>autosize(el)));
 ["walkMinutes","pushups"].forEach(id=>$("#"+id).addEventListener("input",renderRemaining));
 $("#profileForm").addEventListener("submit",e=>{
   e.preventDefault();
@@ -226,6 +288,7 @@ $("#profileForm").addEventListener("submit",e=>{
     sex:$("#sex").value,age:num($("#age").value),height:num($("#height").value),
     startWeight:num($("#startWeight").value),targetWeight:num($("#targetWeight").value),
     availableMinutes:num($("#availableMinutes").value),calorieTarget:num($("#profileCalorieTarget").value),
+    proteinFactor:num($("#proteinFactor").value),carbFactor:num($("#carbFactor").value),
     healthConfirmed:$("#healthConfirmed").checked
   };
   saveState();refresh();flash($("#profileMessage"),"个人资料已保存");
@@ -270,43 +333,24 @@ $("#clearBtn").addEventListener("click",()=>{
   state.records=[];saveState();fillRecord($("#recordDate").value);refresh();
 });
 
-// ---- AI 热量估算（Claude API）----
-const API_KEY_STORAGE="lsc-anthropic-key",API_BASE_STORAGE="lsc-anthropic-base-url",API_PROVIDER_STORAGE="lsc-ai-provider";
-const OPENAI_COMPAT={
-  bailian:{base:"https://dashscope.aliyuncs.com/compatible-mode/v1",model:"qwen-plus",name:"百炼"},
-  deepseek:{base:"https://api.deepseek.com",model:"deepseek-chat",name:"DeepSeek"},
-  custom:{base:"",model:"",name:"自定义"}
-};
-const API_MODEL_STORAGE="lsc-ai-model";
-const ESTIMATE_PROMPT="你是营养师，根据用户描述的一餐估算热量。按中国常见做法和份量估算；用户没写份量时按普通成年人一份估计，并在 amount 里写出你假设的份量。items 逐项列出食物，kcal 为整数，total_kcal 为各项之和。note 用一句中文简短说明估算依据或需注意的地方（如油、酱料、含糖饮料）。";
-const aiProvider=()=>localStorage.getItem(API_PROVIDER_STORAGE)||"bailian";
+// DeepSeek is the only destination. Never forward a former provider's key.
+const API_KEY_STORAGE="lsc-deepseek-key";
+const legacyKey=localStorage.getItem('lsc-anthropic-key');
+if(!localStorage.getItem(API_KEY_STORAGE)&&legacyKey&&localStorage.getItem('lsc-ai-provider')==='deepseek'&&['','https://api.deepseek.com','https://api.deepseek.com/v1'].includes((localStorage.getItem('lsc-anthropic-base-url')||'').replace(/\/+$/,'')))localStorage.setItem(API_KEY_STORAGE,legacyKey);
+for(const id of ['lsc-anthropic-key','lsc-ai-provider','lsc-anthropic-base-url','lsc-ai-model'])localStorage.removeItem(id);
+const ESTIMATE_PROMPT="你是营养师，根据用户描述的一餐估算热量及整餐蛋白质 protein_g、碳水 carbs_g、脂肪 fat_g（三项均为非负数，单位克）。按中国常见做法和份量估算；用户没写份量时按普通成年人一份估计，并在 amount 里写出你假设的份量。items 逐项列出食物，kcal 为整数，total_kcal 为各项之和。note 用一句中文简短说明估算依据或需注意的地方（如油、酱料、含糖饮料）。";
 const MEAL_NAMES={breakfast:"早餐",lunch:"午餐",dinner:"晚餐",snacks:"加餐"};
-const ESTIMATE_SCHEMA={
-  type:"object",
-  properties:{
-    items:{type:"array",items:{type:"object",properties:{name:{type:"string"},amount:{type:"string"},kcal:{type:"integer"}},required:["name","amount","kcal"],additionalProperties:false}},
-    total_kcal:{type:"integer"},
-    note:{type:"string"}
-  },
-  required:["items","total_kcal","note"],
-  additionalProperties:false
-};
-let anthropicModule;
-async function estimateOpenAICompat(apiKey,meal,text){
-  const cfg=OPENAI_COMPAT[aiProvider()];
-  const base=(localStorage.getItem(API_BASE_STORAGE)||cfg.base).replace(/[/]+$/,"");
-  const model=localStorage.getItem(API_MODEL_STORAGE)||cfg.model;
-  if(!base)throw Error("自定义服务商需要在「我的」页面填写 API 地址（例如 https://xxx/v1）");
-  if(!model)throw Error("请在「我的」页面填写模型名（用你 Key 所在分组支持的模型）");
-  const res=await fetch(base+"/chat/completions",{
+async function estimateCalories(meal,text){
+  const apiKey=localStorage.getItem(API_KEY_STORAGE);
+  if(!apiKey)throw Error('请在「设置 → 估算服务」保存 DeepSeek API Key');
+  const res=await fetch('https://api.deepseek.com/chat/completions',{
     method:"POST",
     headers:{"Content-Type":"application/json",Authorization:"Bearer "+apiKey},
     body:JSON.stringify({
-      model,
-      temperature:0.2,
+      model:"deepseek-flash",thinking:{type:"disabled"},max_tokens:1500,
       response_format:{type:"json_object"},
       messages:[
-        {role:"system",content:ESTIMATE_PROMPT+"只输出 JSON，格式：{\"items\":[{\"name\":\"\",\"amount\":\"\",\"kcal\":0}],\"total_kcal\":0,\"note\":\"\"}"},
+        {role:"system",content:ESTIMATE_PROMPT+"只输出 JSON，格式：{\"items\":[{\"name\":\"\",\"amount\":\"\",\"kcal\":0}],\"total_kcal\":0,\"protein_g\":0,\"carbs_g\":0,\"fat_g\":0,\"note\":\"\"}"},
         {role:"user",content:MEAL_NAMES[meal]+"："+text}
       ]
     })
@@ -320,40 +364,9 @@ async function estimateOpenAICompat(apiKey,meal,text){
   r.total_kcal=Math.round(Number(r.total_kcal));
   return r;
 }
-async function estimateCalories(meal,text){
-  const apiKey=localStorage.getItem(API_KEY_STORAGE);
-  if(!apiKey)throw Error("请先在「我的」页面填入 API Key");
-  if(aiProvider()in OPENAI_COMPAT)return estimateOpenAICompat(apiKey,meal,text);
-  anthropicModule??=await import("https://esm.sh/@anthropic-ai/sdk@1.8.0");
-  const Anthropic=anthropicModule.default;
-  const baseURL=localStorage.getItem(API_BASE_STORAGE)||undefined;
-  const client=new Anthropic({apiKey,baseURL,dangerouslyAllowBrowser:true});
-  const response=await client.beta.messages.create({
-    model:"claude-opus-5-5",
-    max_tokens:2000,
-    betas:["server-side-fallback-2026-07-01"],
-    fallbacks:"default",
-    output_config:{effort:"low",format:{type:"json_schema",schema:ESTIMATE_SCHEMA}},
-    system:ESTIMATE_PROMPT,
-    messages:[{role:"user",content:MEAL_NAMES[meal]+"："+text}]
-  });
-  if(response.stop_reason==="refusal")throw Error("这次请求被拒绝了，换个描述再试试");
-  if(response.stop_reason==="max_tokens")throw Error("结果不完整，请把描述写简短一些再试");
-  const block=response.content.find(b=>b.type==="text");
-  if(!block)throw Error("没有拿到估算结果，请重试");
-  return JSON.parse(block.text);
-}
 function apiErrorText(err){
-  const status=err?.status;
-  if(status===401)return"API Key 无效，请到「我的」页面检查";
-  const detail=err?.detail||err?.error?.error?.message||err?.error?.message||"";
-  const used=localStorage.getItem(API_BASE_STORAGE)||(OPENAI_COMPAT[aiProvider()]?OPENAI_COMPAT[aiProvider()].name+"默认地址":"官方地址 api.anthropic.com");
-  if(status===403)return"请求被拒绝（403）。当前使用："+used+(detail?"。服务端返回："+detail:"")+"。若用的是官方地址，请在「我的」页面填写可用的 API 地址；若已填中转，请检查 Key 是否有权限";
-  if(status===429)return"请求太频繁或额度不足，稍后再试";
-  if(status>=500)return"AI 服务返回 "+status+"。当前使用："+used+"，服务商："+aiProvider()+(detail?"。服务端返回："+detail:"")+"。可稍后重试；若一直如此，可能是该地址不支持这种请求，请换服务商或地址再试";
-  if(status===400||status===404)return"请求不被接受（"+status+"）。当前使用："+used+"，服务商："+aiProvider()+(detail?"。服务端返回："+detail:"")+"。请检查服务商与 API 地址是否匹配（Claude 只写域名，不带 /v1）";
-  if(err instanceof TypeError||err?.name==="APIConnectionError")return"网络连接失败，请检查网络";
-  return err?.message||"估算失败，请重试";
+  const messages={401:'请在设置中检查 DeepSeek API Key',402:'DeepSeek 账户余额不足',403:'DeepSeek 拒绝了请求，请检查密钥权限',429:'请求太频繁，请稍后再试'};
+  return messages[err?.status]||(err?.status>=500?'DeepSeek 暂时不可用，请稍后重试':err instanceof TypeError?'网络连接失败，请检查网络':err?.message||'估算失败');
 }
 $$(".ai-btn").forEach(btn=>btn.addEventListener("click",async()=>{
   const meal=btn.dataset.meal,text=$("#"+meal).value.trim(),out=$("#"+meal+"Ai");
@@ -361,34 +374,28 @@ $$(".ai-btn").forEach(btn=>btn.addEventListener("click",async()=>{
   if(!text){out.classList.add("error");out.textContent="先写下吃了什么，例如：一碗牛肉面加一个卤蛋";return}
   btn.disabled=true;btn.textContent="估算中…";out.textContent="";
   try{
+    const date=$("#recordDate").value;
     const r=await estimateCalories(meal,text);
+    if($("#recordDate").value!==date||$("#"+meal).value.trim()!==text)return;
+    const values={Protein:r.protein_g,Carbs:r.carbs_g,Fat:r.fat_g};
+    if(!Array.isArray(r.items)||!Object.values(values).every(n=>Number.isFinite(n)&&n>=0))throw Error("未返回完整营养克数，请重试或手填");
+    for(const [key,n] of Object.entries(values))$("#"+meal+key).value=Math.round(n*10)/10;
     $("#"+meal+"Cal").value=r.total_kcal;updateCalories();
     out.innerHTML=r.items.map(i=>'<span class="ai-item"><span>'+safe(i.name)+'<em>'+safe(i.amount)+'</em></span><b>'+Number(i.kcal)+' kcal</b></span>').join("")+(r.note?'<span class="ai-note">'+safe(r.note)+"</span>":"");
   }catch(err){out.classList.add("error");out.textContent=apiErrorText(err)}
-  finally{btn.disabled=false;btn.textContent="AI估算"}
+  finally{btn.disabled=false;btn.textContent="AI 估算"}
 }));
 $("#apiKey").value=localStorage.getItem(API_KEY_STORAGE)||"";
-$("#apiBase").value=localStorage.getItem(API_BASE_STORAGE)||"";
-$("#aiProvider").value=aiProvider();
-$("#aiModel").value=localStorage.getItem(API_MODEL_STORAGE)||"";
-$("#saveKeyBtn").addEventListener("click",()=>{
-  const key=$("#apiKey").value.trim();
-  if(!key){flash($("#keyMessage"),"请输入 API Key");return}
-  const base=$("#apiBase").value.trim().replace(/\/+$/,"");
-  if(base&&!base.startsWith("https://")){flash($("#keyMessage"),"API 地址需以 https:// 开头");return}
-  localStorage.setItem(API_KEY_STORAGE,key);localStorage.setItem(API_PROVIDER_STORAGE,$("#aiProvider").value);
-  const model=$("#aiModel").value.trim();if(model)localStorage.setItem(API_MODEL_STORAGE,model);else localStorage.removeItem(API_MODEL_STORAGE);
-  if(base)localStorage.setItem(API_BASE_STORAGE,base);else localStorage.removeItem(API_BASE_STORAGE);
-  flash($("#keyMessage"),"AI 设置已保存在本机");
-});
-$("#clearKeyBtn").addEventListener("click",()=>{localStorage.removeItem(API_KEY_STORAGE);localStorage.removeItem(API_BASE_STORAGE);localStorage.removeItem(API_PROVIDER_STORAGE);localStorage.removeItem(API_MODEL_STORAGE);$("#aiModel").value="";$("#aiProvider").value="bailian";$("#apiKey").value="";$("#apiBase").value="";flash($("#keyMessage"),"AI 设置已清除")});
-
+$('#saveKeyBtn').onclick=()=>{const key=$('#apiKey').value.trim();if(key)localStorage.setItem(API_KEY_STORAGE,key);flash($('#keyMessage'),key?'DeepSeek 密钥已保存':'请输入 DeepSeek API Key')};
+$('#clearKeyBtn').onclick=()=>{localStorage.removeItem(API_KEY_STORAGE);$('#apiKey').value='';flash($('#keyMessage'),'DeepSeek 密钥已清除')};
 let installPrompt;
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("#installBtn").hidden=false});
-$("#navAdd").addEventListener("click",()=>{
-  if($("#todayView").hidden)document.querySelector('[data-view="todayView"]').click();
-  setTimeout(()=>$("#checkForm").scrollIntoView({behavior:"smooth",block:"start"}),60);
-});
+function showTab(i){
+  $$("#formTabs .tab").forEach(t=>t.classList.toggle("active",Number(t.dataset.tab)===i));
+  $$("#checkForm [data-sec]").forEach(sec=>sec.hidden=Number(sec.dataset.sec)!==i);
+  requestAnimationFrame(autosizeAll);
+}
+$("#formTabs").addEventListener("click",e=>{const t=e.target.closest(".tab");if(t)showTab(Number(t.dataset.tab))});
 $("#installBtn").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("#installBtn").hidden=true});
 
 const now=new Date();
@@ -421,3 +428,8 @@ function importFromURL(){
 importFromURL();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 
+
+$$("[data-pref]").forEach(button=>button.addEventListener("click",()=>{
+ $$(".pref").forEach(p=>p.hidden=p.id!==button.dataset.pref);
+ $$("[data-pref]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+}));

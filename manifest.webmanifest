@@ -1,14 +1,19 @@
-﻿{
-  "name": "LSC · 减肥日常",
+{
+  "name": "LSC",
   "short_name": "LSC",
-  "description": "每日体重、饮食热量和运动打卡",
+  "description": "每日餐食记录与营养余额",
   "lang": "zh-CN",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f6f6",
-  "theme_color": "#ffffff",
+  "background_color": "#f2f1e9",
+  "theme_color": "#263e34",
   "icons": [
-    {"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }

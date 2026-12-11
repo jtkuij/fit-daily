@@ -1,222 +1,48 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
-<meta name="description" content="LSC减肥日常记录、热量管理与每周分析">
-<title>LSC · 减肥日常</title>
+<meta name="theme-color" content="#263e34">
+<meta name="description" content="用一张餐盘记录每餐，查看当天营养余额与七日摄入。">
+<title>LSC</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<style>
-:root{--bg:#f6f6f6;--surface:#fff;--ink:#222;--sub:#555;--muted:#999;--line:#f0f0f0;--red:#ff2442;--red-d:#e01c39;--red-soft:#fff0f2;--green:#1aa267;--amber-soft:#fff6e0;--radius:16px;color-scheme:light;font-family:-apple-system,"PingFang SC","Helvetica Neue","Microsoft YaHei",system-ui,sans-serif}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{overflow-x:clip}
-body{margin:0;min-width:320px;color:var(--ink);background:var(--bg);font-size:15px;-webkit-font-smoothing:antialiased}
-button,input,textarea,select{font:inherit}
-button{cursor:pointer}
-h1,h2,h3,p{margin-top:0}
-
-/* header */
-header{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;width:min(720px,100%);margin:auto;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}
-.brand-side{display:flex;align-items:center;gap:10px}
-.brand{display:grid;width:34px;height:34px;place-items:center;color:#fff;background:linear-gradient(135deg,#ff4d67,#ff2442);border-radius:10px;font-weight:900}
-.brand-copy h1{margin:0;font-size:18px;font-weight:800;line-height:1.2}
-.brand-copy p{margin:1px 0 0;color:var(--muted);font-size:11px}
-.install-btn{display:grid;width:34px;height:34px;place-items:center;color:var(--red);background:var(--red-soft);border:0;border-radius:50%;font-size:20px}
-.install-btn[hidden]{display:none}
-main{width:min(720px,100%);margin:auto;padding:10px 12px 96px}
-.view[hidden]{display:none}
-
-/* shared bits */
-.row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.eyebrow{margin:0 0 3px;color:var(--muted);font-size:12px}
-.empty{padding:40px 16px;color:var(--muted);text-align:center;font-size:13px}
-.page-head{margin:6px 2px 14px}
-.page-head h2{margin:0 0 4px;font-size:22px;font-weight:800}
-.page-head>p:last-child,.page-head>div>p:last-child{margin:0;color:var(--muted);font-size:12px}
-
-/* top cards */
-.stats{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:10px;padding:14px 0;background:var(--surface);border-radius:var(--radius)}
-.stat{padding:0 14px;border-right:1px solid var(--line)}
-.stat:last-child{border-right:0}
-.stat span{display:block;margin-bottom:4px;color:var(--muted);font-size:12px}
-.stat strong{font-size:24px;font-weight:800}
-.stat small{margin-left:3px;color:var(--muted);font-size:11px}
-.progress{margin-bottom:10px;padding:14px;background:var(--surface);border-radius:var(--radius)}
-.progress-head,.progress-foot{display:flex;justify-content:space-between}
-.progress-head{margin-bottom:10px;font-size:13px;font-weight:800}
-.progress-head span:first-child,.progress-foot{color:var(--muted)}
-.progress-foot{margin-top:8px;font-size:11px}
-.track,.calorie-track{overflow:hidden;height:6px;background:#f1f1f1;border-radius:99px}
-.track i,.calorie-track i{display:block;height:100%;background:linear-gradient(90deg,#ff7a8a,#ff2442);border-radius:99px;transition:width .3s}
-.calorie-summary{margin-bottom:10px;padding:14px;background:var(--surface);border-radius:var(--radius)}
-.calorie-grid{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:12px}
-.calorie-item{padding:0 12px;border-right:1px solid var(--line)}
-.calorie-item:first-child{padding-left:0}
-.calorie-item:last-child{padding-right:0;border-right:0}
-.calorie-item span{display:block;margin-bottom:4px;color:var(--muted);font-size:12px}
-.calorie-item strong{font-size:22px;font-weight:800}
-.calorie-item small{margin-left:3px;color:var(--muted);font-size:11px}
-.calorie-item.remaining strong{color:var(--red)}
-.calorie-note{display:flex;justify-content:space-between;margin-top:8px;color:var(--muted);font-size:11px}
-
-/* coach hero */
-.coach{margin-bottom:10px;padding:16px;color:#fff;background:linear-gradient(135deg,#ff5a73,#ff2442);border-radius:var(--radius);box-shadow:0 8px 20px rgba(255,36,66,.22)}
-.coach .eyebrow{color:rgba(255,255,255,.8)}
-.coach h2{margin:0;font-size:19px;font-weight:800}
-.badge{flex:none;padding:5px 11px;color:#fff;background:rgba(255,255,255,.22);border-radius:99px;font-size:12px;font-weight:700}
-.plans{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.plan{padding:10px 12px;background:rgba(255,255,255,.18);border-radius:12px}
-.plan b{display:block;margin-bottom:4px;font-size:14px}
-.plan span{color:rgba(255,255,255,.9);font-size:12px;line-height:1.5}
-.remain{margin:10px 0 0;padding:9px 12px;color:var(--red);background:#fff;border-radius:99px;font-size:13px;font-weight:800;text-align:center}
-.remain.done{color:#fff;background:rgba(255,255,255,.22)}
-.remain:empty{display:none}
-
-/* form panel */
-.panel{padding:14px;background:var(--surface);border-radius:var(--radius)}
-.panel-title{align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line)}
-.panel-title h2{margin:0;font-size:18px;font-weight:800}
-.panel-title input{width:140px;margin:0}
-#checkForm{scroll-margin-top:64px}
-.section{padding:14px 0;border-bottom:1px solid var(--line)}
-.section:last-of-type{border-bottom:0}
-.section-title{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.section-title .num,.section-title p{display:none}
-.section-title h3{display:flex;align-items:center;gap:7px;margin:0;font-size:15px;font-weight:800}
-.section-title h3:before{content:"";width:4px;height:15px;background:var(--red);border-radius:3px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-label{display:block;color:var(--sub);font-size:12px;font-weight:600}
-input,textarea,select{width:100%;margin-top:6px;padding:10px 12px;color:var(--ink);background:#f5f5f5;border:1px solid transparent;border-radius:10px;outline:0}
-input::placeholder,textarea::placeholder{color:#bbb}
-input:focus,textarea:focus,select:focus{background:#fff;border-color:var(--red);box-shadow:0 0 0 3px rgba(255,36,66,.1)}
-textarea{resize:none;line-height:1.5}
-
-/* feelings */
-.segments{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
-.segments input{position:absolute;width:1px;height:1px;margin:0;padding:0;border:0;opacity:0}
-.segments label{padding:9px 4px;color:var(--sub);background:#f5f5f5;border:1px solid transparent;border-radius:99px;font-size:13px;text-align:center}
-.segments input:checked+label{color:var(--red);background:var(--red-soft);border-color:var(--red);font-weight:800}
-
-/* meals */
-.meal-entry{padding:10px 12px;background:#fafafa;border-radius:12px}
-.meal-head{display:flex;justify-content:space-between;align-items:center}
-.meal-head b{font-size:14px}
-.kcal-box{display:flex;align-items:baseline;gap:5px}
-.kcal-box input{width:84px;margin:0;padding:5px 8px;font-size:16px;font-weight:800;text-align:right;background:#fff;border-color:#eee}
-.kcal-box i{color:var(--muted);font-size:11px;font-style:normal;font-weight:700}
-.meal-food{display:flex;gap:8px;align-items:stretch;margin-top:8px}
-.meal-food textarea{flex:1;min-width:0;min-height:40px;margin:0;overflow:hidden;background:#fff;border-color:#eee}
-.ai-btn{flex:none;padding:0 14px;color:var(--red);background:var(--red-soft);border:0;border-radius:99px;font-size:13px;font-weight:800;white-space:nowrap}
-.ai-btn:before{content:"✦ "}
-.ai-btn:disabled{opacity:.6;cursor:wait}
-.ai-result{margin:8px 0 0;padding:8px 10px;background:#fff;border-radius:10px;font-size:12px;line-height:1.5}
-.ai-result:empty{display:none}
-.ai-result.error{color:var(--red);background:var(--red-soft)}
-.ai-item{display:flex;justify-content:space-between;gap:8px}
-.ai-item em{margin-left:4px;color:var(--muted);font-size:11px;font-style:normal}
-.ai-item b{flex:none;color:var(--red)}
-.ai-note{display:block;margin-top:3px;color:var(--muted);font-size:11px}
-
-/* buttons */
-.primary{display:flex;justify-content:center;gap:8px;width:100%;min-height:46px;padding:12px 16px;color:#fff;background:linear-gradient(135deg,#ff4d67,#ff2442);border:0;border-radius:99px;font-weight:800;box-shadow:0 6px 16px rgba(255,36,66,.28)}
-.primary:active{transform:scale(.98)}
-.secondary,.danger{min-height:38px;padding:8px 16px;background:#fff;border-radius:99px;font-weight:700}
-.secondary{color:var(--red);border:1px solid var(--red)}
-.danger{color:var(--sub);border:1px solid #ddd}
-.file-btn{display:inline-flex;align-items:center}
-.text-btn{padding:6px 10px;color:var(--muted);background:transparent;border:0;font-size:12px}
-.text-btn.delete{color:var(--red)}
-.message{min-height:18px;margin:10px 0 0;color:var(--green);font-size:13px;text-align:center}
-
-/* history: two-column feed */
-.history{column-count:2;column-gap:10px}
-.history .empty{column-span:all}
-.history-item{display:inline-block;width:100%;margin:0 0 10px;overflow:hidden;background:var(--surface);border-radius:14px;break-inside:avoid;-webkit-column-break-inside:avoid}
-.history-top{display:flex;flex-direction:column;gap:2px;padding:12px;background:var(--red-soft);color:var(--muted);font-size:12px}
-.history-top strong{color:var(--ink);font-size:22px;font-weight:800}
-.history-item.c-tired .history-top{background:var(--amber-soft)}
-.history-item.c-pain .history-top{background:#efefef}
-.chips{display:flex;flex-wrap:wrap;gap:5px;padding:10px 12px 0}
-.chips span{padding:3px 8px;color:var(--sub);background:#f6f6f6;border-radius:99px;font-size:11px}
-.meals{margin:0;padding:8px 12px 0;color:var(--sub);font-size:12px;line-height:1.6;overflow-wrap:anywhere}.meals i{color:var(--red);font-size:11px;font-style:normal;font-weight:700;white-space:nowrap}
-.history-actions{display:flex;justify-content:flex-end;padding:4px 6px 6px}
-
-/* report */
-.chart{height:230px;margin-bottom:10px;padding:14px;background:var(--surface);border-radius:var(--radius)}
-.chart p{margin-bottom:8px;font-size:13px;font-weight:800}
-.chart svg{width:100%;height:165px}
-.report-content{display:grid;gap:10px}
-.report-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.report-stat{padding:12px 6px;background:var(--surface);border-radius:14px;text-align:center}
-.report-stat strong{display:block;margin-bottom:3px;color:var(--red);font-size:18px;font-weight:800}
-.report-stat span{color:var(--muted);font-size:11px}
-.report-block{padding:14px;background:var(--surface);border-radius:var(--radius)}
-.report-block h3{margin-bottom:6px;font-size:15px}
-.report-block p{margin:0;color:var(--sub);font-size:13px;line-height:1.7}
-.report-block.warn{background:var(--red-soft)}
-.report-block.warn h3{color:var(--red)}
-
-/* profile */
-.profile-grid{margin-bottom:14px}
-.check-row{display:flex;align-items:center;gap:9px;margin-bottom:16px}
-.check-row input{width:18px;height:18px;margin:0;accent-color:var(--red)}
-#profileForm{margin-bottom:10px}
-.data-tools{margin-top:10px;padding:14px;background:var(--surface);border-radius:var(--radius)}
-.data-tools h3{margin-bottom:4px;font-size:15px}
-.data-tools p{color:var(--muted);font-size:12px;line-height:1.6}
-.ai-tools input,.ai-tools select{margin:0 0 8px}
-.tools{display:flex;flex-wrap:wrap;gap:8px}
-
-/* bottom nav */
-nav{position:fixed;right:0;bottom:0;left:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;width:min(720px,100%);margin:auto;padding:4px 6px calc(4px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);border-top:1px solid var(--line)}
-.nav-btn{min-height:50px;padding:4px 0;color:var(--muted);background:transparent;border:0;font-size:11px;font-weight:600}
-.nav-btn svg{display:block;width:23px;height:23px;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.nav-btn.active{color:var(--red);font-weight:800}
-.nav-add{width:52px;height:36px;margin:auto;color:#fff;background:linear-gradient(135deg,#ff4d67,#ff2442);border:0;border-radius:12px;font-size:26px;font-weight:300;line-height:1;box-shadow:0 4px 12px rgba(255,36,66,.35)}
-.nav-add:active{transform:scale(.94)}
-
-@media(max-width:520px){
-  .grid{grid-template-columns:1fr}
-  .metrics,.pair,.profile-grid{grid-template-columns:1fr 1fr}
-  .report-stats{grid-template-columns:1fr 1fr}
-}
-@media(min-width:640px){.history{column-count:3}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
-</style>
+<link rel="stylesheet" href="plate.css">
 </head>
 <body>
-<header><div class="brand-side"><span class="brand">L</span><div class="brand-copy"><h1>LSC</h1><p id="dateLabel"></p></div></div><button class="install-btn" id="installBtn" hidden title="安装到桌面" aria-label="安装到桌面">＋</button></header>
+<header><div class="mast"><a href="#todayView" class="wordmark" onclick="document.querySelector('[data-view=todayView]').click()"><img src="icon.svg" alt="">LSC</a><div class="tools"><span id="dateLabel"></span><button id="installBtn" type="button" hidden>安装</button></div></div></header>
 <main>
 <section class="view" id="todayView">
   
-  <div class="stats"><div class="stat"><span>最近体重</span><strong id="currentWeight">--</strong><small>kg</small></div><div class="stat"><span>累计变化</span><strong id="weightChange">--</strong><small>kg</small></div><div class="stat"><span>连续打卡</span><strong id="streak">0</strong><small>天</small></div></div>
-  <section class="progress"><div class="progress-head"><span>目标进度</span><span id="progressText">完善资料后显示</span></div><div class="track"><i id="progressBar" style="width:0"></i></div><div class="progress-foot"><span id="startLabel">初始 -- kg</span><span id="targetLabel">目标 -- kg</span></div></section>
-  <section class="calorie-summary"><div class="calorie-grid"><div class="calorie-item"><span>今日摄入</span><strong id="totalCalories">0</strong><small>kcal</small></div><div class="calorie-item"><span>每日目标</span><strong id="calorieTarget">2100</strong><small>kcal</small></div><div class="calorie-item remaining"><span>今日剩余</span><strong id="calorieRemaining">2100</strong><small>kcal</small></div></div><div class="calorie-track"><i id="calorieBar" style="width:0"></i></div><div class="calorie-note"><span>已使用 <b id="caloriePercent">0%</b></span><span>热量为估算值</span></div></section>
-  <section class="coach"><div class="row"><div><p class="eyebrow">今日运动</p><h2 id="coachTitle">今天，舒服地动一动</h2></div><span class="badge" id="coachDuration">约40分钟</span></div><div class="plans" id="coachPlans"></div><p class="remain" id="coachRemain"></p></section>
   <form class="panel" id="checkForm">
-    <div class="row panel-title"><div><p class="eyebrow">今天的记录</p><h2>留住今天的小进步</h2></div><input id="recordDate" type="date" required></div>
-    <section class="section"><div class="section-title"><span class="num">01</span><div><h3>身体数据</h3><p>每天尽量在相同时间称重</p></div></div><div class="grid metrics"><label>体重（kg）<input id="weight" type="number" min="30" max="300" step=".1" placeholder="例如：80.0"></label><label>睡眠（小时）<input id="sleep" type="number" min="0" max="24" step=".5" placeholder="7.5"></label><label>步数<input id="steps" type="number" min="0" max="100000" placeholder="6000"></label><label>饮水（ml）<input id="water" type="number" min="0" max="10000" placeholder="1800"></label></div></section>
-    <section class="section"><div class="section-title"><span class="num">02</span><div><h3>饮食与热量</h3><p>食物内容与 kcal 分开记录</p></div></div><div class="grid">
-      <div class="meal-entry"><div class="meal-head"><b>早餐</b><span class="kcal-box"><input id="breakfastCal" class="meal-cal" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="早餐热量（kcal）"><i>kcal</i></span></div><div class="meal-food"><textarea id="breakfast" rows="1" placeholder="如：2个鸡蛋、1杯豆浆" aria-label="早餐吃了什么"></textarea><button class="ai-btn" type="button" data-meal="breakfast">AI估算</button></div><p class="ai-result" id="breakfastAi"></p></div>
-      <div class="meal-entry"><div class="meal-head"><b>午餐</b><span class="kcal-box"><input id="lunchCal" class="meal-cal" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="午餐热量（kcal）"><i>kcal</i></span></div><div class="meal-food"><textarea id="lunch" rows="1" placeholder="如：1碗米饭、青椒肉丝" aria-label="午餐吃了什么"></textarea><button class="ai-btn" type="button" data-meal="lunch">AI估算</button></div><p class="ai-result" id="lunchAi"></p></div>
-      <div class="meal-entry"><div class="meal-head"><b>晚餐</b><span class="kcal-box"><input id="dinnerCal" class="meal-cal" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="晚餐热量（kcal）"><i>kcal</i></span></div><div class="meal-food"><textarea id="dinner" rows="1" placeholder="如：鸡胸肉沙拉、1个玉米" aria-label="晚餐吃了什么"></textarea><button class="ai-btn" type="button" data-meal="dinner">AI估算</button></div><p class="ai-result" id="dinnerAi"></p></div>
-      <div class="meal-entry"><div class="meal-head"><b>加餐</b><span class="kcal-box"><input id="snacksCal" class="meal-cal" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="加餐热量（kcal）"><i>kcal</i></span></div><div class="meal-food"><textarea id="snacks" rows="1" placeholder="如：1个苹果、半糖奶茶" aria-label="加餐吃了什么"></textarea><button class="ai-btn" type="button" data-meal="snacks">AI估算</button></div><p class="ai-result" id="snacksAi"></p></div>
+    <div class="page-head row"><div><p class="eyebrow">01 / DAILY PLATE</p><h1>我的餐盘</h1></div><label class="date">记录日期<input id="recordDate" type="date" required></label></div>
+<div class="desk"><aside class="balance"><div class="receipt-title"><h2>营养余额</h2><span>当日</span></div><div id="macroBalance" aria-live="polite"></div><small id="macroPending"></small><div class="energy"><p>剩余热量</p><strong id="heroEnergy">—</strong> kcal<progress id="energyMeter" max="100" value="0" aria-label="热量目标完成比例"></progress><small>已摄入 <b id="totalCalories">0</b> / <span id="calorieTarget">—</span> kcal</small></div><label class="weigh">当日体重 <span><input id="weight" type="number" min="30" max="300" step=".1" placeholder="填写" aria-label="当日体重"> kg</span></label><small>体重用于计算蛋白质和碳水目标。</small></aside>
+<div class="entry-body"><div class="tabs" id="formTabs"><button type="button" class="tab active" data-tab="1">饮食</button><button type="button" class="tab" data-tab="0">作息</button><button type="button" class="tab" data-tab="2">运动</button><button type="button" class="tab" data-tab="3">随记</button></div>
+    <section class="section" data-sec="0" hidden><div class="section-title"><span class="num">01</span><div><h3>作息记录</h3><p>记下睡眠、步数与饮水。</p></div></div><div class="grid metrics"><label>睡眠（小时）<input id="sleep" type="number" min="0" max="24" step=".5" placeholder="7.5"></label><label>步数<input id="steps" type="number" min="0" max="100000" placeholder="6000"></label><label>饮水（ml）<input id="water" type="number" min="0" max="10000" placeholder="1800"></label></div><aside class="formula-note"><h3>营养目标</h3><p id="macroTargets" aria-live="polite"></p><p id="macroRule"></p></aside></section>
+    <section class="section" data-sec="1"><div class="journal-heading"><h2>记一餐</h2><span id="mealCount"></span></div><div class="grid">
+      <div class="meal-picker" role="group" aria-label="选择餐次"><button type="button" data-pick="breakfast" aria-pressed="true">早餐</button><button type="button" data-pick="lunch" aria-pressed="false">午餐</button><button type="button" data-pick="dinner" aria-pressed="false">晚餐</button><button type="button" data-pick="snacks" aria-pressed="false">加餐</button></div><section class="meal-sheet" data-sheet="breakfast" aria-label="早餐"><label for="breakfast">食物与份量</label><div class="meal-food"><textarea id="breakfast" rows="1" placeholder="如：2个鸡蛋、1杯豆浆" aria-label="早餐吃了什么"></textarea><button class="ai-btn" type="button" data-meal="breakfast">AI 估算</button></div><p class="ai-result" id="breakfastAi"></p><small class="meal-preview" id="breakfastPreview"></small><div class="nutrition-fields"><div class="meal-head"><b>热量</b><span class="kcal-box"><input id="breakfastCal" class="meal-cal" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="早餐热量（kcal）"><i>kcal</i></span></div><div class="macro-inputs"><label>蛋白质（g）<input type="number" inputmode="decimal" min="0" step="0.1" placeholder="未填" id="breakfastProtein" class="meal-macro"></label><label>碳水（g）<input type="number" inputmode="decimal" min="0" step="0.1" placeholder="未填" id="breakfastCarbs" class="meal-macro"></label><label>脂肪（g）<input type="number" inputmode="decimal" min="0" step="0.1" placeholder="未填" id="breakfastFat" class="meal-macro"></label></div></div></section>
+      <section class="meal-sheet" data-sheet="lunch" aria-label="午餐" hidden><label for="lunch">食物与份量</label><div class="meal-food"><textarea id="lunch" rows="1" placeholder="如：1碗米饭、青椒肉丝" aria-label="午餐吃了什么"></textarea><button class="ai-btn" type="button" data-meal="lunch">AI 估算</button></div><p class="ai-result" id="lunchAi"></p><small class="meal-preview" id="lunchPreview"></small><div class="nutrition-fields"><div class="meal-head"><b>热量</b><span class="kcal-box"><input id="lunchCal" class="meal-cal" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="午餐热量（kcal）"><i>kcal</i></span></div><div class="macro-inputs"><label>蛋白质（g）<input type="number" inputmode="decimal" min="0" step="0.1" placeholder="未填" id="lunchProtein" class="meal-macro"></label><label>碳水（g）<input type="number" inputmode="decimal" min="0" step="0.1" placeholder="未填" id="lunchCarbs" class="meal-macro"></label><label>脂肪（g）<input type="number" inputmode="decimal" min="0" step="0.1" placeholder="未填" id="lunchFat" class="meal-macro"></label></div></div></section>
+      <section class="meal-sheet" data-sheet="dinner" aria-label="晚餐" hidden><label for="dinner">食物与份量</label><div class="meal-food"><textarea id="dinner" rows="1" placeholder="如：鸡胸肉沙拉、1个玉米" aria-label="晚餐吃了什么"></textarea><button class="ai-btn" type="button" data-meal="dinner">AI 估算</button></div><p class="ai-result" id="dinnerAi"></p><small class="meal-preview" id="dinnerPreview"></small><div class="nutrition-fields"><div class="meal-head"><b>热量</b><span class="kcal-box"><input id="dinnerCal" class="meal-cal" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="晚餐热量（kcal）"><i>kcal</i></span></div><div class="macro-inputs"><label>蛋白质（g）<input type="number" inputmode="decimal" min="0" step="0.1" placeholder="未填" id="dinnerProtein" class="meal-macro"></label><label>碳水（g）<input type="number" inputmode="decimal" min="0" step="0.1" placeholder="未填" id="dinnerCarbs" class="meal-macro"></label><label>脂肪（g）<input type="number" inputmode="decimal" min="0" step="0.1" placeholder="未填" id="dinnerFat" class="meal-macro"></label></div></div></section>
+      <section class="meal-sheet" data-sheet="snacks" aria-label="加餐" hidden><label for="snacks">食物与份量</label><div class="meal-food"><textarea id="snacks" rows="1" placeholder="如：1个苹果、半糖奶茶" aria-label="加餐吃了什么"></textarea><button class="ai-btn" type="button" data-meal="snacks">AI 估算</button></div><p class="ai-result" id="snacksAi"></p><small class="meal-preview" id="snacksPreview"></small><div class="nutrition-fields"><div class="meal-head"><b>热量</b><span class="kcal-box"><input id="snacksCal" class="meal-cal" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="加餐热量（kcal）"><i>kcal</i></span></div><div class="macro-inputs"><label>蛋白质（g）<input type="number" inputmode="decimal" min="0" step="0.1" placeholder="未填" id="snacksProtein" class="meal-macro"></label><label>碳水（g）<input type="number" inputmode="decimal" min="0" step="0.1" placeholder="未填" id="snacksCarbs" class="meal-macro"></label><label>脂肪（g）<input type="number" inputmode="decimal" min="0" step="0.1" placeholder="未填" id="snacksFat" class="meal-macro"></label></div></div></section>
     </div></section>
-    <section class="section"><div class="section-title"><span class="num">03</span><div><h3>运动完成</h3><p>记录实际完成量</p></div></div><div class="grid pair"><label>走路（分钟）<input id="walkMinutes" type="number" min="0" max="600" placeholder="30"></label><label>俯卧撑（个）<input id="pushups" type="number" min="0" max="1000" placeholder="0"></label></div></section>
-    <section class="section"><div class="section-title"><span class="num">04</span><div><h3>身体感受</h3><p>用于调整明天的计划</p></div></div><div class="segments"><input id="good" name="condition" value="good" type="radio" checked><label for="good">状态不错</label><input id="tired" name="condition" value="tired" type="radio"><label for="tired">有点累</label><input id="pain" name="condition" value="pain" type="radio"><label for="pain">身体疼痛</label></div><label>备注<textarea id="notes" rows="2" placeholder="今天的感受或疼痛位置"></textarea></label></section>
-    <button class="primary" type="submit"><span>收下今天的记录</span><span>→</span></button><p class="message" id="message"></p>
-  </form>
+    <section class="section" data-sec="2" hidden><div class="section-title"><span class="num">03</span><div><h3>活动记录</h3><p>记录实际完成量</p></div></div><section class="coach"><div class="row"><div><p class="eyebrow">今日运动</p><h2 id="coachTitle">今天，舒服地动一动</h2></div><span class="badge" id="coachDuration">约40分钟</span></div><div class="plans" id="coachPlans"></div><p class="remain" id="coachRemain"></p></section>
+<div class="grid pair"><label>走路（分钟）<input id="walkMinutes" type="number" min="0" max="600" placeholder="30"></label><label>俯卧撑（个）<input id="pushups" type="number" min="0" max="1000" placeholder="0"></label></div><div class="extra-training"><h3>我的运动</h3><p>可以记分钟，也可以记次数。常用项目下次直接点选。</p><div id="exerciseShortcuts" class="tools" aria-label="常用运动"></div><div id="exerciseRows"></div><button type="button" id="addExercise">＋ 添加运动</button></div></section>
+    <section class="section" data-sec="3" hidden><div class="section-title"><span class="num">04</span><div><h3>今天感觉如何？</h3><p>用于调整明天的计划</p></div></div><div class="segments"><input id="good" name="condition" value="good" type="radio" checked><label for="good">状态不错</label><input id="tired" name="condition" value="tired" type="radio"><label for="tired">有点累</label><input id="pain" name="condition" value="pain" type="radio"><label for="pain">身体疼痛</label></div><label>备注<textarea id="notes" rows="2" placeholder="今天的感受或疼痛位置"></textarea></label></section>
+    <button class="primary" type="submit"><span>保存这一天</span><span>→</span></button><p class="message" id="message"></p></div>
+  </div></form>
+  
 </section>
-<section class="view" id="historyView" hidden><div class="page-head"><p class="eyebrow">全部记录</p><h2>打卡历史</h2><p>不追求完美，只关注持续</p></div><div class="history" id="historyList"></div></section>
-<section class="view" id="reportView" hidden><div class="row page-head"><div><p class="eyebrow">最近7天</p><h2>每周分析</h2><p>看见变化，也给身体一些耐心</p></div><button class="secondary" id="copyBtn" type="button">复制报告</button></div><div class="chart"><p>体重趋势（kg）</p><svg id="weightChart" viewBox="0 0 330 165" aria-label="体重趋势图"></svg></div><div class="report-content" id="reportContent"></div></section>
-<section class="view" id="profileView" hidden><div class="page-head"><p class="eyebrow">基础资料</p><h2>我的计划</h2><p>资料只保存在当前设备</p></div>
-  <form class="panel" id="profileForm"><div class="grid profile-grid"><label>性别<select id="sex"><option value="male">男</option><option value="female">女</option></select></label><label>年龄<input id="age" type="number" min="12" max="100" placeholder="27"></label><label>身高（cm）<input id="height" type="number" min="100" max="250" placeholder="175"></label><label>初始体重（kg）<input id="startWeight" type="number" step=".1" placeholder="102"></label><label>目标体重（kg）<input id="targetWeight" type="number" step=".1" placeholder="75"></label><label>每日可运动（分钟）<input id="availableMinutes" type="number" min="10" max="180" value="40"></label><label>每日热量目标（kcal）<input id="profileCalorieTarget" type="number" min="800" max="5000" placeholder="2100"></label></div><label class="check-row"><input id="healthConfirmed" type="checkbox"><span>目前无已知高血压或心脏问题</span></label><button class="primary" type="submit"><span>保存个人资料</span><span>→</span></button><p class="message" id="profileMessage"></p></form>
-  <section class="data-tools ai-tools"><h3>AI 热量估算</h3><p>选择服务商并填入你自己的 API Key 后，每餐都能用「AI估算」。Key 只保存在当前浏览器，不会写进导出的备份。每次估算按 API 用量计费。</p><select id="aiProvider"><option value="bailian">阿里云百炼（通义千问）</option><option value="deepseek">DeepSeek 官方</option><option value="custom">自定义（OpenAI 兼容，如 PackyAPI）</option><option value="claude">Claude（需通用 API Key）</option></select><input id="apiKey" type="password" autocomplete="off" placeholder="API Key"><input id="apiBase" type="url" autocomplete="off" placeholder="API 地址（百炼/DeepSeek 可留空；自定义需填，如 https://xxx/v1）"><input id="aiModel" type="text" autocomplete="off" placeholder="模型名（百炼/DeepSeek 可留空；自定义需填该 Key 分组支持的模型）"><div class="tools"><button class="secondary" id="saveKeyBtn" type="button">保存设置</button><button class="danger" id="clearKeyBtn" type="button">清除设置</button></div><p class="message" id="keyMessage"></p></section><section class="data-tools"><h3>数据管理</h3><p>记录只保存在当前浏览器，建议定期导出备份。</p><div class="tools"><button class="secondary" id="exportBtn" type="button">导出备份</button><label class="secondary file-btn">导入备份<input id="importInput" type="file" accept="application/json" hidden></label><button class="danger" id="clearBtn" type="button">清空记录</button></div></section>
+<section class="view" id="historyView" hidden><div class="page-head"><p class="eyebrow">02 / ARCHIVE</p><h2>餐食档案</h2></div><div class="history" id="historyList"></div></section>
+<section class="view" id="reportView" hidden><div class="row page-head"><div><p class="eyebrow">03 / LAST 7 DAYS</p><h2>七日摄入</h2></div><button class="secondary" id="copyBtn" type="button">复制报告</button></div><div class="report-content" id="reportContent"></div><section class="weekly-overview" aria-label="目标与打卡概览">  <div class="stats"><div class="stat"><span>最近体重</span><strong id="currentWeight">--</strong><small>kg</small></div><div class="stat"><span>累计变化</span><strong id="weightChange">--</strong><small>kg</small></div><div class="stat"><span>连续打卡</span><strong id="streak">0</strong><small>天</small></div></div>
+  <section class="progress"><div class="progress-head"><span>目标进度</span><span id="progressText">完善资料后显示</span></div><div class="track"><i id="progressBar" style="width:0"></i></div><div class="progress-foot"><span id="startLabel">初始 -- kg</span><span id="targetLabel">目标 -- kg</span></div></section>
+  </section><div class="chart"><p>体重趋势（kg）</p><svg id="weightChart" viewBox="0 0 330 165" aria-label="体重趋势图"></svg></div></section>
+<section class="view" id="profileView" hidden><div class="page-head"><p class="eyebrow">04 / PREFERENCES</p><h2>偏好设置</h2><p>管理目标、估算服务与本机数据。</p></div>
+  <div class="settings-menu" role="group" aria-label="设置分类"><button type="button" data-pref="profileForm" aria-pressed="true">个人目标</button><button type="button" data-pref="estimatePrefs" aria-pressed="false">估算服务</button><button type="button" data-pref="dataPrefs" aria-pressed="false">本机数据</button></div><form class="panel pref" id="profileForm"><h3>个人目标</h3><div class="grid profile-grid"><div>性别<input type="hidden" id="sex" value="male"><span class="choice-row" role="group" aria-label="性别"><button type="button" data-choice="sex" data-value="male">男</button><button type="button" data-choice="sex" data-value="female">女</button></span></div><label>年龄<input id="age" type="number" min="12" max="100" placeholder="27"></label><label>身高（cm）<input id="height" type="number" min="100" max="250" placeholder="175"></label><label>初始体重（kg）<input id="startWeight" type="number" step=".1" placeholder="102"></label><label>目标体重（kg）<input id="targetWeight" type="number" step=".1" placeholder="75"></label><label>每日可运动（分钟）<input id="availableMinutes" type="number" min="10" max="180" value="40"></label><label>蛋白质系数（克/kg）<input id="proteinFactor" type="number" min="0.1" step="0.1" required></label><label>碳水系数（克/kg）<input id="carbFactor" type="number" min="0.1" step="0.1" required></label><label>每日热量目标（kcal）<input id="profileCalorieTarget" type="number" min="800" max="5000" placeholder="2100"></label></div><label class="check-row"><input id="healthConfirmed" type="checkbox"><span>目前无已知高血压或心脏问题</span></label><button class="primary" type="submit"><span>保存个人资料</span><span>→</span></button><p class="message" id="profileMessage"></p></form>
+  <section class="data-tools pref" id="estimatePrefs" hidden><h3>DeepSeek 饮食估算</h3><p>点击「AI 估算」时，仅将这餐的描述发送给 DeepSeek。密钥保存在当前浏览器，不包含在备份中。调用按你的 API 账户计费。</p><label>DeepSeek API Key<input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="输入密钥"></label><div class="tools"><button class="secondary" id="saveKeyBtn" type="button">保存设置</button><button class="danger" id="clearKeyBtn" type="button">清除设置</button></div><p class="message" id="keyMessage"></p></section><section class="data-tools pref" id="dataPrefs" hidden><h3>备份与数据管理</h3><p>记录只保存在当前浏览器，建议定期导出备份。</p><div class="tools"><button class="secondary" id="exportBtn" type="button">导出备份</button><label class="secondary file-btn">导入备份<input id="importInput" type="file" accept="application/json" hidden></label><button class="danger" id="clearBtn" type="button">清空记录</button></div></section>
 </section>
 </main>
-<nav><button class="nav-btn active" data-view="todayView"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>今日</button><button class="nav-btn" data-view="historyView"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg>记录</button><button class="nav-add" id="navAdd" type="button" aria-label="记录今天">＋</button><button class="nav-btn" data-view="reportView"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20V10"/></svg>周报</button><button class="nav-btn" data-view="profileView"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>我的</button></nav>
+<nav aria-label="主导航"><button class="nav-btn active" data-view="todayView"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>餐盘</button><button class="nav-btn" data-view="historyView"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg>档案</button><button class="nav-btn" data-view="reportView"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20V10"/></svg>七日</button><button class="nav-btn" data-view="profileView"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>设置</button></nav>
 <script src="app.js"></script>
 </body>
 </html>
